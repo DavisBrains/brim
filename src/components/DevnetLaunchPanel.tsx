@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Terminal,
   Coins,
+  ChevronDown,
 } from "lucide-react";
 import type { ContestConfig, DevnetLaunchProof } from "../types/brim";
 import {
@@ -27,8 +28,8 @@ interface DevnetLaunchPanelProps {
 }
 
 function shortAddr(a: string): string {
-  if (a.length <= 14) return a;
-  return `${a.slice(0, 6)}…${a.slice(-6)}`;
+  if (a.length <= 18) return a;
+  return `${a.slice(0, 8)}…${a.slice(-8)}`;
 }
 
 export function DevnetLaunchPanel({ config }: DevnetLaunchPanelProps) {
@@ -45,6 +46,7 @@ export function DevnetLaunchPanel({ config }: DevnetLaunchPanelProps) {
   const [liveProof, setLiveProof] = useState<DevnetLaunchProof | null>(VERIFIED_DEVNET_PROOF);
 
   const sdkPreview = useMemo(() => previewSdkCurve(config), [config]);
+  const [inspectSdk, setInspectSdk] = useState(false);
 
   async function handleConnect(preferred: "phantom" | "solflare") {
     setErrorMsg(null);
@@ -129,58 +131,72 @@ export function DevnetLaunchPanel({ config }: DevnetLaunchPanelProps) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left: Live Compiled SDK Parameters + Wallet Launch */}
         <div className="lg:col-span-7 space-y-4">
-          {/* Live SDK Output Inspector */}
-          <div className="rounded-xl border border-[#F5F2EA]/10 bg-[#08080A] p-4">
-            <div className="flex items-center justify-between mb-3">
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-num uppercase tracking-[0.14em] text-[#9A968E]">
-                <Terminal className="w-3.5 h-3.5 text-[#F5B041]" />
-                Live SDK Config Output
+          {/* Collapsible raw SDK config */}
+          <div className="rounded-xl border border-[#F5F2EA]/10 bg-[#08080A]">
+            <button
+              type="button"
+              onClick={() => setInspectSdk((v) => !v)}
+              aria-expanded={inspectSdk}
+              className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-mono-num uppercase tracking-[0.12em] text-[#9A968E] whitespace-nowrap">
+                <Terminal className="w-3.5 h-3.5 text-[#F5B041] shrink-0" />
+                Inspect raw SDK config
               </span>
-              <span
-                className={`text-[10px] font-mono-num px-2 py-0.5 rounded ${
-                  sdkPreview.valid
-                    ? "bg-emerald-500/15 text-emerald-300"
-                    : "bg-red-500/15 text-red-300"
-                }`}
-              >
-                {sdkPreview.valid ? "SDK VALID" : "CHECK PARAMS"}
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className={`text-[10px] font-mono-num px-2 py-0.5 rounded whitespace-nowrap shrink-0 ${
+                    sdkPreview.valid
+                      ? "bg-emerald-500/15 text-emerald-300"
+                      : "bg-red-500/15 text-red-300"
+                  }`}
+                >
+                  {sdkPreview.valid ? "SDK VALID" : "CHECK PARAMS"}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 text-[#9A968E] transition-transform ${inspectSdk ? "rotate-180" : ""}`}
+                />
               </span>
-            </div>
+            </button>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono-num">
-              <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
-                <div className="text-[10px] text-[#9A968E]">Migration Quote</div>
-                <div className="text-[#F5B041] font-semibold mt-0.5">
-                  {sdkPreview.migrationQuoteThresholdSol} SOL
+            {inspectSdk && (
+              <div className="px-4 pb-4">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs font-mono-num">
+                  <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
+                    <div className="text-[10px] text-[#9A968E]">Migration Quote</div>
+                    <div className="text-[#F5B041] font-semibold mt-0.5">
+                      {sdkPreview.migrationQuoteThresholdSol} SOL
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
+                    <div className="text-[10px] text-[#9A968E]">Fee Scheduler</div>
+                    <div className="text-[#FF8A4C] font-semibold mt-0.5">
+                      {sdkPreview.startingFeePct} → {sdkPreview.endingFeePct}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
+                    <div className="text-[10px] text-[#9A968E]">DBC Fee Split</div>
+                    <div className="text-[#F5F2EA] font-semibold mt-0.5">
+                      {sdkPreview.partnerFeePct}% / {sdkPreview.creatorFeePct}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
+                    <div className="text-[10px] text-[#9A968E]">Migration Target</div>
+                    <div className="text-[#D8B4FE] font-semibold mt-0.5">MET_DAMM_V2</div>
+                  </div>
+                  <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
+                    <div className="text-[10px] text-[#9A968E]">Locked LP Split</div>
+                    <div className="text-[#D8B4FE] font-semibold mt-0.5">
+                      {sdkPreview.partnerLockedLpPct}% / {sdkPreview.creatorLockedLpPct}%
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
+                    <div className="text-[10px] text-[#9A968E]">sqrtStartPrice</div>
+                    <div className="text-[#9A968E] mt-0.5 truncate">{sdkPreview.sqrtStartPrice}</div>
+                  </div>
                 </div>
               </div>
-              <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
-                <div className="text-[10px] text-[#9A968E]">Fee Scheduler</div>
-                <div className="text-[#FF8A4C] font-semibold mt-0.5">
-                  {sdkPreview.startingFeePct} → {sdkPreview.endingFeePct}
-                </div>
-              </div>
-              <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
-                <div className="text-[10px] text-[#9A968E]">DBC Fee Split</div>
-                <div className="text-[#F5F2EA] font-semibold mt-0.5">
-                  {sdkPreview.partnerFeePct}% / {sdkPreview.creatorFeePct}%
-                </div>
-              </div>
-              <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
-                <div className="text-[10px] text-[#9A968E]">Migration Target</div>
-                <div className="text-[#D8B4FE] font-semibold mt-0.5">MET_DAMM_V2</div>
-              </div>
-              <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
-                <div className="text-[10px] text-[#9A968E]">Locked LP Split</div>
-                <div className="text-[#D8B4FE] font-semibold mt-0.5">
-                  {sdkPreview.partnerLockedLpPct}% / {sdkPreview.creatorLockedLpPct}%
-                </div>
-              </div>
-              <div className="rounded-lg bg-[#101014] border border-[#F5F2EA]/6 p-2.5">
-                <div className="text-[10px] text-[#9A968E]">sqrtStartPrice</div>
-                <div className="text-[#9A968E] mt-0.5 truncate">{sdkPreview.sqrtStartPrice}</div>
-              </div>
-            </div>
+            )}
           </div>
 
           {/* Wallet Connection & Launch CTA */}
@@ -273,29 +289,32 @@ export function DevnetLaunchPanel({ config }: DevnetLaunchPanelProps) {
         {/* Right: Onchain Proof Card */}
         <div className="lg:col-span-5 rounded-xl border border-[#F5F2EA]/10 bg-[#08080A] p-4 sm:p-5 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-[11px] font-mono-num uppercase tracking-[0.14em] text-[#F5B041]">
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="text-[11px] font-mono-num uppercase tracking-[0.12em] text-[#F5B041] whitespace-nowrap">
                 Onchain Devnet Proof
               </span>
               <span
-                className={`text-[10px] font-mono-num px-2 py-0.5 rounded border ${
+                className={`text-[10px] font-mono-num px-2 py-0.5 rounded border whitespace-nowrap shrink-0 ${
                   liveProof
                     ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
                     : "bg-[#FF6414]/15 text-[#FF8A4C] border-[#FF6414]/30"
                 }`}
               >
-                {liveProof ? "VERIFIED ONCHAIN" : "READY TO LAUNCH"}
+                {liveProof ? "VERIFIED ON DEVNET" : "READY TO LAUNCH"}
               </span>
             </div>
 
             {liveProof ? (
               <div className="space-y-2.5 text-xs font-mono-num">
+                <p className="text-[11px] text-[#9A968E] leading-relaxed mb-1">
+                  {liveProof.contestName} · <span className="text-[#FF8A4C]">{liveProof.tokenSymbol}</span> · confirmed on Solana Devnet via Meteora DBC.
+                </p>
                 {[
                   { label: "createConfig2 TX", val: liveProof.createConfigTx, url: liveProof.solscan.createConfigTx },
                   { label: "createPool TX", val: liveProof.createPoolTx, url: liveProof.solscan.createPoolTx },
                   { label: "Config Account", val: liveProof.configAddress, url: liveProof.solscan.configAddress },
                   { label: "DBC Pool", val: liveProof.poolAddress, url: liveProof.solscan.poolAddress },
-                  { label: "Base Mint", val: liveProof.baseMint, url: liveProof.solscan.baseMint },
+                  { label: "Token Mint", val: liveProof.baseMint, url: liveProof.solscan.baseMint },
                   { label: "Prize Pool Wallet", val: liveProof.prizePoolWallet, url: liveProof.solscan.prizePoolWallet },
                 ].map((row) => (
                   <a
@@ -305,8 +324,8 @@ export function DevnetLaunchPanel({ config }: DevnetLaunchPanelProps) {
                     rel="noreferrer"
                     className="flex items-center justify-between rounded-lg bg-[#101014] border border-[#F5F2EA]/8 hover:border-[#FF6414]/50 px-3 py-2 transition-colors"
                   >
-                    <span className="text-[#9A968E]">{row.label}</span>
-                    <span className="inline-flex items-center gap-1.5 text-[#F5F2EA]">
+                    <span className="text-[#9A968E] whitespace-nowrap">{row.label}</span>
+                    <span className="inline-flex items-center gap-1.5 text-[#F5F2EA] whitespace-nowrap">
                       {shortAddr(row.val)}
                       <ExternalLink className="w-3 h-3 text-[#FF8A4C]" />
                     </span>
